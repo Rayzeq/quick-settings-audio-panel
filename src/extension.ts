@@ -67,6 +67,7 @@ export default class QSAP extends Extension {
 		this.InputVolumeSlider = this.InputVolumeIndicator._input;
 
 		this.settings = this.getSettings();
+		this.libpanel_settings = this.getSettings("org.gnome.shell.extensions.libpanel");
 		update_settings(this.settings);
 
 		this._extension_controller = new ExtensionController(
@@ -140,6 +141,7 @@ export default class QSAP extends Extension {
 		this._extension_controller.destroy();
 		this._extension_controller = undefined;
 
+		delete this.libpanel_settings;
 		this.settings = null;
 	}
 
@@ -172,7 +174,7 @@ export default class QSAP extends Extension {
 			create_balance_slider ||
 			create_profile_switcher
 		) {
-			if (panel_type === "independent-panel") await LibPanel.enable();
+			if (panel_type === "independent-panel") await LibPanel.enable(this.libpanel_settings);
 
 			this._panel = LibPanel.main_panel;
 			let index = -1;

@@ -59,6 +59,17 @@ const SystemItem = QuickSettings._system._systemItem;
 // _volumeOutput is always defined here because `./libs/widgets.js` wait on it
 const OutputVolumeSlider = QuickSettings._volumeOutput._output;
 
+// Panel with the same width as the main panel. A BindConstraint can't be used here: it changes the
+// preferred width depending on the height (which changes when a label wraps on hover), and since this
+// panel is in its own column, the popup would then be positioned partly offscreen.
+const ApplicationsPanel = GObject.registerClass(
+	class ApplicationsPanel extends Panel {
+		override vfunc_get_preferred_width(_for_height: number): [number, number] {
+			return LibPanel.main_panel.get_preferred_width(-1);
+		}
+	},
+);
+
 export default class QSAP extends Extension {
 	settings!: Gio.Settings;
 
@@ -238,6 +249,14 @@ export default class QSAP extends Extension {
 				);
 
 				LibPanel.add_panel(this._panel);
+
+				if (
+					this.settings.get_boolean("split-applications-panel") &&
+					(create_applications_volume_sliders || create_mpris_controllers)
+				) {
+					this._applications_panel = new ApplicationsPanel("applications");
+					LibPanel.add_panel(this._applications_panel);
+				}
 			}
 			if (panel_type === "merged-panel" && merged_panel_position === "top") {
 				widgets_order.reverse();
@@ -304,13 +323,13 @@ export default class QSAP extends Extension {
 		}
 
 		if (this._applications_mixer_combined) {
-			this._panel.removeItem(this._applications_mixer_combined);
+			(this._applications_panel ?? this._panel).removeItem(this._applications_mixer_combined);
 			this._applications_mixer_combined.destroy();
 			this._applications_mixer_combined = null;
 		}
 
 		if (this._media_section) {
-			this._panel.removeItem(this._media_section);
+			(this._applications_panel ?? this._panel).removeItem(this._media_section);
 			this._media_section.destroy();
 			this._media_section = null;
 		}
@@ -336,6 +355,12 @@ export default class QSAP extends Extension {
 		}
 		this._panel = null;
 
+		if (this._applications_panel) {
+			LibPanel.remove_panel(this._applications_panel); // prevent the panel's position being forgotten
+			this._applications_panel.destroy();
+			this._applications_panel = null;
+		}
+
 		LibPanel.disable();
 	}
 
@@ -356,8 +381,9 @@ export default class QSAP extends Extension {
 			this._media_section.add_style_class_name("QSAP-media-section-optional");
 		}
 
-		this._panel.addItem(this._media_section, 2);
-		this._panel._grid.set_child_at_index(this._media_section, index);
+		const panel = this._applications_panel ?? this._panel;
+		panel.addItem(this._media_section, 2);
+		panel._grid.set_child_at_index(this._media_section, index);
 	}
 
 	_remove_base_media_controls() {
@@ -370,6 +396,7 @@ export default class QSAP extends Extension {
 
 	_create_app_mixer(index: number, group: boolean, filter_mode, filters) {
 		const combine = this.settings.get_boolean("combine-applications-volume-sliders");
+		const panel = this._applications_panel ?? this._panel;
 		if (group) {
 			this._applications_mixer_combined = new ApplicationsMixerToggle(
 				this.settings,
@@ -377,11 +404,11 @@ export default class QSAP extends Extension {
 				filters,
 				combine,
 			);
-			this._panel.addItem(this._applications_mixer_combined, 2);
-			this._panel._grid.set_child_at_index(this._applications_mixer_combined, index);
+			panel.addItem(this._applications_mixer_combined, 2);
+			panel._grid.set_child_at_index(this._applications_mixer_combined, index);
 		} else {
 			this._applications_mixer = new ApplicationsMixer(
-				this._panel,
+				panel,
 				index,
 				filter_mode,
 				filters,

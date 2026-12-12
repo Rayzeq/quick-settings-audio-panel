@@ -20,6 +20,9 @@
       </choices>
       <default>"bottom"</default>
     </key>
+    <key name="split-applications-panel" type="b">
+      <default>false</default>
+    </key>
 
     <key name="always-show-input-volume-slider" type="b">
       <default>false</default>

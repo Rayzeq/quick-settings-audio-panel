@@ -1094,6 +1094,14 @@ const ApplicationVolumeSlider = GObject.registerClass(
 			}
 		}
 
+		// QuickSettingsLayout asks its items for their height without giving a width, so a label that wraps
+		// on hover wouldn't make the slider taller. Use the last allocated width in this case.
+		override vfunc_get_preferred_height(for_width: number): [number, number] {
+			const width = this.get_allocation_box().get_width();
+			if (for_width < 0 && width > 0) for_width = width;
+			return super.vfunc_get_preferred_height(for_width);
+		}
+
 		_addDevice(id: number) {
 			if (this._deviceItems.has(id)) return;
 

@@ -52,8 +52,16 @@ export default class QSAPPreferences extends ExtensionPreferences {
 				["bottom", _("Bottom")],
 			],
 		});
+		const split_applications_panel = main_group.add_switch("split-applications-panel", {
+			title: _("Put applications in a separate panel"),
+			subtitle: _(
+				"Show the applications volume sliders and media controls in their own panel, next to the devices",
+			),
+		});
 		settings.connect("changed::panel-type", (_self, _key) => {
-			merged_panel_position.visible = settings.get_string("panel-type") === "merged-panel";
+			const panel_type = settings.get_string("panel-type");
+			merged_panel_position.visible = panel_type === "merged-panel";
+			split_applications_panel.visible = panel_type === "independent-panel";
 		});
 		settings.emit("changed::panel-type", "panel-type");
 
